@@ -6,7 +6,7 @@ Target-conditioned matching experiments built on top of SegMASt3R.
 ⭐ **NeurIPS 2025 Spotlight** ⭐
 
 <a href="https://arxiv.org/abs/2510.05051"><img src="https://img.shields.io/badge/arXiv-2510.05051-b31b1b" alt="arXiv"></a>
-<a href="https://openreview.net/pdf/dfdd2dc2708abda7439bc296d4e865d6f76924e8.pdf"><img src="https://img.shields.io/badge_OpenReview-PDF-blue" alt="OpenReview PDF"></a>
+<a href="https://openreview.net/pdf/dfdd2dc2708abda7439bc296d4e865d6f76924e8.pdf"><img src="https://img.shields.io/badge/OpenReview-PDF-blue" alt="OpenReview PDF"></a>
 <a href="https://segmast3r.github.io/"><img src="https://img.shields.io/badge/Project_Page-green" alt="Project Page"></a>
 
 </div>
