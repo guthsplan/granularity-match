@@ -1,0 +1,28 @@
+name: farmatch
+channels:
+  - pytorch
+  - defaults
+dependencies:
+  - python=3.11
+  - cmake=3.14.0
+  - pip
+  - pytorch
+  - torchvision
+  - pip:
+      - roma
+      - gradio
+      - matplotlib
+      - tqdm
+      - opencv-python
+      - scipy
+      - scikit-learn
+      - einops
+      - trimesh
+      - tensorboard
+      - pyglet<2
+      - huggingface-hub[torch]>=0.22
+      - yacs
+      - ultralytics
+      - pycocotools
+      - pillow
+      - rerun-sdk

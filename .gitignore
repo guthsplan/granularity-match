@@ -139,3 +139,9 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Local tool state
+.codex/
+
+# Generated visualizations
+vis/

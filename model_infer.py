@@ -62,7 +62,7 @@ class MASt3RSegFeatInfer(torch.nn.Module):
         # Dataset-specific overrides
         dataset_type = cfg["DATASET"]["DATA_SOURCE"].lower()
 
-        if dataset_type == "mapfree" or "hm3d":
+        if dataset_type in {"mapfree", "hm3d"}:
             base_params.update(
                 {
                     "patch_embed_cls": "PatchEmbedDust3R",
@@ -91,6 +91,48 @@ class MASt3RSegFeatInfer(torch.nn.Module):
 
         return pred1["desc"], pred2["desc"]
 
+    def build_views(self, img0, img1):
+        B, _, H_resize, W_resize = img0.shape
+        view0 = {
+            "img": img0,
+            "true_shape": torch.tensor(
+                [[H_resize, W_resize]], dtype=torch.int64, device=img0.device
+            ),
+            "instance": [f"view1_{i}" for i in range(B)],
+        }
+        view1 = {
+            "img": img1,
+            "true_shape": torch.tensor(
+                [[H_resize, W_resize]], dtype=torch.int64, device=img1.device
+            ),
+            "instance": [f"view2_{i}" for i in range(B)],
+        }
+        return view0, view1
+
+    def extract_dense_descriptors(self, img0, img1, channels_first=True):
+        """
+        Extract dense per-pixel descriptors for a pair of resized images.
+
+        Args:
+            img0, img1: (B, 3, H, W)
+            channels_first: return (B, C, H, W) when True, else (B, H, W, C)
+        """
+        assert (
+            hasattr(self, "device")
+        ), "Call model.prepare(device) before extract_dense_descriptors"
+
+        with torch.no_grad():
+            img0 = img0.to(self.device)
+            img1 = img1.to(self.device)
+            view0, view1 = self.build_views(img0, img1)
+            pred0, pred1 = self.forward(view0, view1)
+
+            if channels_first:
+                pred0 = pred0.permute(0, 3, 1, 2).contiguous()
+                pred1 = pred1.permute(0, 3, 1, 2).contiguous()
+
+        return pred0, pred1
+
     def prepare(self, device):
         """Call once before inference loop"""
         self.device = device
@@ -108,35 +150,12 @@ class MASt3RSegFeatInfer(torch.nn.Module):
             masks0 = masks0.to(self.device)  # (B, M, H_resize, W_resize)
             masks1 = masks1.to(self.device)  # (B, N, H_resize, W_resize)
 
-            # Construct view 0 (reference id est img0) and view 1 (query id est img1)
-            view0 = {
-                "img": img0,
-                "true_shape": torch.tensor(
-                    [[H_resize, W_resize]], dtype=torch.int64, device=self.device
-                ),
-                "instance": [
-                    f"view1_{i}" for i in range(B)
-                ],  # NOTE: view1 is MASt3R's internal name for the reference view (our view0)
-            }
-
-            view1 = {
-                "img": img1,
-                "true_shape": torch.tensor(
-                    [[H_resize, W_resize]], dtype=torch.int64, device=self.device
-                ),
-                "instance": [
-                    f"view2_{i}" for i in range(B)
-                ],  # NOTE: view2 is MASt3R's internal name for the query view (our view1)
-            }
-
             # Model forward pass and get feature maps
-            pred0, pred1 = self.forward(view0, view1)
-            desc0 = pred0.permute(
-                0, 3, 1, 2
-            )  # (B, H_resize, W_resize, 24) -> (B, 24, H_resize, W_resize)
-            desc1 = pred1.permute(
-                0, 3, 1, 2
-            )  # (B, H_resize, W_resize, 24) -> (B, 24, H_resize, W_resize)
+            desc0, desc1 = self.extract_dense_descriptors(
+                img0,
+                img1,
+                channels_first=True,
+            )
 
             #  Aggregation to obtain segment features (Masked Average Pooling)
             agg_desc0 = masked_average_pooling(desc0, masks0)  # (B, 24, M)
