@@ -11,12 +11,6 @@ Target-conditioned matching experiments built on top of SegMASt3R.
 
 </div>
 
-<p align="center">
-    <img src="assets/overview.png" alt="overview" width=80%>
-    <br>
-    <em>SegMASt3R provides geometry-grounded matching for instance-level segmentation and correspondence.</em>
-</p>
-
 ## What We Added
 
 This fork keeps the original SegMASt3R inference path intact and adds a research scaffold for FARmatch, a target-conditioned object matching pipeline for hard viewpoint, scale, and occlusion cases.
