@@ -1,10 +1,10 @@
 <div align="center">
-<h1>FARmatch</h1>
+<h1>granularity-match</h1>
 </div>
 
 ## What We Added
 
-This fork keeps the original SegMASt3R inference path intact and adds a research scaffold for FARmatch, a target-conditioned object matching pipeline for hard viewpoint, scale, and occlusion cases.
+This fork keeps the original SegMASt3R inference path intact and adds a research scaffold for granularity-match, formerly FARmatch, a target-conditioned object matching pipeline for hard viewpoint, scale, and occlusion cases.
 
 The current implementation focuses on:
 
@@ -17,7 +17,7 @@ The current implementation focuses on:
 
 ## Quick Start
 
-Create the FARmatch environment:
+Create the granularity-match environment:
 
 ```bash
 conda env create -f environment.farmatch.yml
@@ -31,7 +31,7 @@ mkdir -p checkpoints
 wget https://huggingface.co/rjayanti/segmast3r/resolve/main/segmast3r_spp.ckpt -O checkpoints/segmast3r_spp.ckpt
 ```
 
-Run the FARmatch scaffolds:
+Run the granularity-match scaffolds:
 
 ```bash
 python train_ours.py --config configs/ours.yaml
@@ -50,9 +50,9 @@ Try the original interactive SegMASt3R demo:
 gradio gradio_app_rr.py
 ```
 
-## FARmatch Code Map
+## granularity-match Code Map
 
-- `ours/pipeline.py`: end-to-end FARmatch module that wires filtering, dual-stream scoring, routing, matching, and optional refinement.
+- `ours/pipeline.py`: end-to-end granularity-match module that wires filtering, dual-stream scoring, routing, matching, and optional refinement.
 - `ours/models/heatmap_filter.py`: target-conditioned similarity heatmap, patch-consensus / Sinkhorn helpers, candidate filtering, and scoring variants.
 - `ours/models/dual_stream_head.py`: geometry and DINO-style semantic projection heads with masked pooling.
 - `ours/models/adaptive_router.py`: small MLP router using entropy and score margins to blend geometry and semantic scores.

@@ -1,0 +1,33 @@
+name: segmast3r
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - cmake=3.14.0
+  - pip
+  - mkl<2025
+  - pytorch
+  - torchvision
+  - pytorch-cuda=12.4
+  - pip:
+      - roma
+      - gradio
+      - matplotlib
+      - tqdm
+      - opencv-python
+      - scipy
+      - scikit-learn
+      - einops
+      - trimesh
+      - tensorboard
+      - pyglet<2
+      - huggingface-hub[torch]>=0.22
+      - yacs
+      - ultralytics
+      - pycocotools
+      - pillow
+      - pillow-heif
+      - rerun-sdk
