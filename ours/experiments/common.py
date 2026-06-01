@@ -10,6 +10,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from model_infer import MASt3RSegFeatInfer
+from ours.runtime import get_torch_device
 from segmentor import SegmentationPipeline
 
 
@@ -28,7 +29,7 @@ DEFAULT_CFG = {
 
 
 def get_device():
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    return get_torch_device()
 
 
 def load_rgb_image(image_path):

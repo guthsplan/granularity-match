@@ -9,7 +9,8 @@ import matplotlib.pyplot as plt
 from ultralytics import FastSAM, SAM
 import time
 from pathlib import Path
-import torch
+
+from ours.runtime import get_ultralytics_device
 
 
 def measure_time(func):
@@ -38,7 +39,8 @@ class SegmentationPipeline:
         """
         print("Loading FastSAM model...")
         self.model = measure_time(FastSAM)(fastsam_model_path)
-        self.device = device or ("cuda:0" if torch.cuda.is_available() else "cpu")
+        self.device = device or get_ultralytics_device()
+        print(f"FastSAM device: {self.device}")
 
         self.last_segments = None
 

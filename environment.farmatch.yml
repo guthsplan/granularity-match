@@ -24,5 +24,7 @@ dependencies:
       - yacs
       - ultralytics
       - pycocotools
-      - pillow
+      - pillow>=11.1.0
+      - pillow-heif
       - rerun-sdk
+      - gradio-rerun

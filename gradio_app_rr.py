@@ -11,9 +11,12 @@ from rerun.blueprint import Vertical, Horizontal, Spatial2DView, Blueprint
 
 from configs.default import cfg
 from model_infer import MASt3RSegFeatInfer
+from ours.runtime import get_torch_device
 from segmentor import SegmentationPipeline
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+device = get_torch_device()
+print(f"SegMASt3R device: {device}")
 
 
 ###############################################################################

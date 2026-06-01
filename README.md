@@ -1,10 +1,20 @@
 <div align="center">
-<h1>FARmatch</h1>
+<h1>granularity-match</h1>
 </div>
 
-## What We Added
+## Experiment Branch
 
-This fork keeps the original SegMASt3R inference path intact and adds a research scaffold for FARmatch, a target-conditioned object matching pipeline for hard viewpoint, scale, and occlusion cases.
+This branch, `exp/granularity-match`, is based on `v1.1`. It keeps the original SegMASt3R path available and organizes the granularity-match/FARmatch research path around a reproducible image-pair pipeline.
+
+Recommended pair layout:
+
+```text
+data/pilot_pairs/<pair_name>/
+├── image0.jpg   # reference image / target mask source
+└── image1.jpg   # query image / candidate mask source
+```
+
+## Pipeline
 
 The current implementation focuses on:
 
@@ -17,41 +27,98 @@ The current implementation focuses on:
 
 ## Quick Start
 
-Create the FARmatch environment:
+Activate the environment:
 
 ```bash
-conda env create -f environment.farmatch.yml
-conda activate farmatch
+conda activate segmast3r
 ```
 
-Download the SegMASt3R checkpoint:
+For RTX 5090, this environment should use a PyTorch build with `sm_120` support:
 
 ```bash
-mkdir -p checkpoints
-wget https://huggingface.co/rjayanti/segmast3r/resolve/main/segmast3r_spp.ckpt -O checkpoints/segmast3r_spp.ckpt
+python - <<'PY'
+import torch
+print(torch.__version__, torch.version.cuda)
+print(torch._C._cuda_getArchFlags())
+PY
 ```
 
-Run the FARmatch scaffolds:
+Expected on the current server:
 
-```bash
-python train_ours.py --config configs/ours.yaml
-python eval_ours.py --config configs/ours.yaml
+```text
+2.8.0+cu128 12.8
+... sm_120
 ```
 
-Preprocess pilot images:
+Run the original interactive SegMASt3R/FastSAM demo:
 
 ```bash
-python scripts/preprocess_pilot_images.py --input-dir /path/to/images --output-dir data/pilot_pairs
+GRADIO_TEMP_DIR=/tmp/mmai_intern2_gradio \
+MPLCONFIGDIR=/tmp/mmai_intern2_mplconfig \
+GRADIO_SERVER_PORT=17860 \
+python gradio_app_rr.py
 ```
 
-Try the original interactive SegMASt3R demo:
+## Image-Pair Pipeline
+
+If your input images are iPhone/HEIC or need normalization, preprocess them first:
 
 ```bash
-gradio gradio_app_rr.py
+python scripts/preprocess_pilot_images.py \
+  --input-dir /path/to/raw_images \
+  --output-dir data/pilot_pairs/<pair_name> \
+  --flat
+```
+
+Then make sure the pair is named:
+
+```text
+data/pilot_pairs/<pair_name>/image0.jpg
+data/pilot_pairs/<pair_name>/image1.jpg
+```
+
+Step 1: generate mask-index annotations for both images:
+
+```bash
+python -m ours.experiments.run_pair_pipeline \
+  --pair-dir data/pilot_pairs/<pair_name>
+```
+
+Outputs:
+
+```text
+vis/pipeline/<pair_name>/annotations/
+vis/pipeline/<pair_name>/summary.json
+```
+
+Open the annotation overlays/grids, choose the target mask index in `image0`, then run:
+
+```bash
+python -m ours.experiments.run_pair_pipeline \
+  --pair-dir data/pilot_pairs/<pair_name> \
+  --target-index <image0_mask_index>
+```
+
+Optional, if you know the matching mask index in `image1`:
+
+```bash
+python -m ours.experiments.run_pair_pipeline \
+  --pair-dir data/pilot_pairs/<pair_name> \
+  --target-index <image0_mask_index> \
+  --gt-query-index <image1_mask_index>
+```
+
+Outputs:
+
+```text
+vis/pipeline/<pair_name>/<image0>_<image1>_target<T>.png
+vis/pipeline/<pair_name>/<image0>_<image1>_target<T>_top<K>.png
+vis/pipeline/<pair_name>/summary.json
 ```
 
 ## FARmatch Code Map
 
+- `ours/runtime.py`: shared device selection, including RTX 5090 / `sm_120` compatibility checks.
 - `ours/pipeline.py`: end-to-end FARmatch module that wires filtering, dual-stream scoring, routing, matching, and optional refinement.
 - `ours/models/heatmap_filter.py`: target-conditioned similarity heatmap, patch-consensus / Sinkhorn helpers, candidate filtering, and scoring variants.
 - `ours/models/dual_stream_head.py`: geometry and DINO-style semantic projection heads with masked pooling.
@@ -60,6 +127,7 @@ gradio gradio_app_rr.py
 - `ours/models/igr.py`: lightweight inference-time refinement trigger for dustbin, large masks, and low-confidence matches.
 - `ours/losses/matching_loss.py`: matching loss and filtered-candidate ground-truth index helper.
 - `ours/experiments/`: standalone experiment scripts for annotation, heatmap SNR, local proposals, Sinkhorn heatmaps, thresholding, routing visualization, IGR, and recall.
+- `ours/experiments/run_pair_pipeline.py`: single-pair pipeline entrypoint for annotation, heatmap filtering, top-k visualization, and JSON summary.
 - `configs/ours.yaml`: FARmatch configuration knobs.
 - `train_ours.py` / `eval_ours.py`: entry scaffolds for training and evaluation integration.
 
