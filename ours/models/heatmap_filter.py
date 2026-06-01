@@ -158,6 +158,56 @@ class HeatmapFilter(nn.Module):
         sims = torch.mm(target_patches, query_flat.T)                    # (K, Hf*Wf)
         return sims.max(dim=0).values.view(h_feat, w_feat)
 
+    @staticmethod
+    def compute_patch_distinctiveness(target_patches, context_patches=None):
+        """
+        Weight target patches by how different they are from nearby context.
+
+        A patch that also looks like the surrounding ring is less useful for
+        part-level localization, especially with repeated texture. Returned
+        weights are normalized to [0, 1].
+        """
+        if target_patches.numel() == 0:
+            return target_patches.new_empty((0,))
+        if context_patches is None or context_patches.numel() == 0:
+            return target_patches.new_ones((target_patches.shape[0],))
+
+        target_patches = F.normalize(target_patches, dim=-1)
+        context_patches = F.normalize(context_patches, dim=-1)
+        ctx_sim = torch.mm(target_patches, context_patches.T).max(dim=1).values
+        weights = (1.0 - ctx_sim).clamp(min=0.0)
+        max_w = weights.max().clamp_min(1e-6)
+        return weights / max_w
+
+    def compute_heatmap_distinctive_patch_max(
+        self,
+        query_feat_map,
+        target_patches,
+        context_patches=None,
+        context_suppression=0.35,
+    ):
+        """
+        Context-contrastive patch-max heatmap.
+
+        This keeps patch-max's recall, but downweights target patches that also
+        match nearby context and subtracts query locations that look more like
+        context than the selected target part.
+        """
+        h_feat, w_feat, C = query_feat_map.shape
+        query_flat = F.normalize(query_feat_map.reshape(-1, C), dim=-1)
+        target_patches = F.normalize(target_patches, dim=-1)
+
+        weights = self.compute_patch_distinctiveness(target_patches, context_patches)
+        target_sims = torch.mm(target_patches, query_flat.T) * weights.unsqueeze(1)
+        sim = target_sims.max(dim=0).values
+
+        if context_patches is not None and context_patches.numel() > 0:
+            context_patches = F.normalize(context_patches, dim=-1)
+            ctx_sim = torch.mm(context_patches, query_flat.T).max(dim=0).values
+            sim = sim - float(context_suppression) * ctx_sim
+
+        return sim.view(h_feat, w_feat), weights
+
     def compute_heatmap_sinkhorn(self, query_feat_map, target_patches, sinkhorn_module):
         """
         Sinkhorn-assignment heatmap: run optimal transport between K target
