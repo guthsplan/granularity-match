@@ -23,6 +23,10 @@ dependencies:
       - einops
       - trimesh
       - tensorboard
+      - wandb
+      - hydra-core
+      - omegaconf
+      - iopath
       - pyglet<2
       - huggingface-hub[torch]>=0.22
       - yacs
